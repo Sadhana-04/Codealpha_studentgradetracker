@@ -1,0 +1,228 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Student Grade Tracker</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <div class="app-shell">
+    <header class="topbar">
+      <div class="brand">
+        <div class="brand-icon" aria-hidden="true">
+          <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2">
+            <path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20" />
+            <path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z" />
+            <path d="M8 7h8M8 11h6" />
+          </svg>
+        </div>
+        <div>
+          <h1>Student Grade Tracker</h1>
+          <p class="subtitle">Manage student scores, compute statistics, and generate summary reports</p>
+        </div>
+      </div>
+
+      <div class="topbar-actions">
+        <span id="modeBadge" class="mode-badge" title="Connection status">Connecting...</span>
+        <button type="button" id="btnReport" class="btn btn-primary">Summary Report</button>
+        <button type="button" id="btnExportCsv" class="btn btn-secondary">Export CSV</button>
+        <button type="button" id="btnLoadSample" class="btn btn-ghost">Load Sample</button>
+        <button type="button" id="btnClearAll" class="btn btn-danger-ghost">Clear All</button>
+      </div>
+    </header>
+
+    <div id="toast" class="toast" role="status" aria-live="polite"></div>
+
+    <main class="main-content">
+      <!-- KPI Summary Cards -->
+      <section class="kpi-grid" aria-label="Class Statistics">
+        <article class="kpi-card">
+          <span class="kpi-label">Class Average</span>
+          <div class="kpi-value-row">
+            <strong id="kpiAverage" class="kpi-value">0.00%</strong>
+            <span id="kpiAvgGrade" class="grade-pill grade-na">N/A</span>
+          </div>
+          <span id="kpiTotalScores" class="kpi-meta">0 grades recorded</span>
+        </article>
+
+        <article class="kpi-card">
+          <span class="kpi-label">Highest Score</span>
+          <strong id="kpiHighest" class="kpi-value kpi-success">--</strong>
+          <span id="kpiHighestStudent" class="kpi-meta">No scores yet</span>
+        </article>
+
+        <article class="kpi-card">
+          <span class="kpi-label">Lowest Score</span>
+          <strong id="kpiLowest" class="kpi-value kpi-warn">--</strong>
+          <span id="kpiLowestStudent" class="kpi-meta">No scores yet</span>
+        </article>
+
+        <article class="kpi-card">
+          <span class="kpi-label">Students &amp; Pass Rate</span>
+          <strong id="kpiStudents" class="kpi-value">0</strong>
+          <span id="kpiPassRate" class="kpi-meta">Pass rate (&ge;60): 0.0%</span>
+        </article>
+      </section>
+
+      <!-- Workspace Grid: Form + Grade Distribution -->
+      <section class="workspace-grid">
+        <article class="panel">
+          <div class="panel-header">
+            <h2>Add Student &amp; Grades</h2>
+            <span class="panel-hint">Scores range from 0 to 100</span>
+          </div>
+          <form id="addStudentForm" class="student-form" novalidate>
+            <div class="form-row">
+              <div class="form-group">
+                <label for="studentName">Student Name <span class="req">*</span></label>
+                <input type="text" id="studentName" name="name" placeholder="e.g., Priya Nair" required maxlength="80" />
+              </div>
+              <div class="form-group">
+                <label for="studentId">Student ID <span class="opt">(optional)</span></label>
+                <input type="text" id="studentId" name="id" placeholder="Auto-generated (STU-106)" maxlength="24" />
+              </div>
+            </div>
+            <div class="form-group">
+              <label for="studentScores">Scores <span class="opt">(comma or space separated)</span></label>
+              <input type="text" id="studentScores" name="scores" placeholder="e.g., 88, 92.5, 79, 95" />
+            </div>
+            <p id="formError" class="form-error" role="alert"></p>
+            <div class="form-actions">
+              <button type="submit" class="btn btn-primary">Add Student</button>
+              <button type="reset" class="btn btn-ghost">Reset Form</button>
+            </div>
+          </form>
+        </article>
+
+        <article class="panel">
+          <div class="panel-header">
+            <h2>Grade Distribution</h2>
+            <span class="panel-hint">Based on student averages</span>
+          </div>
+          <div id="distributionChart" class="distribution-list" aria-label="Grade distribution chart"></div>
+        </article>
+      </section>
+
+      <!-- Student Roster Table -->
+      <section class="panel roster-panel">
+        <div class="roster-header">
+          <div>
+            <h2>Student Roster</h2>
+            <p id="rosterCount" class="panel-hint">Showing 0 students</p>
+          </div>
+          <div class="roster-controls">
+            <input type="search" id="searchInput" class="control-input" placeholder="Search name or ID..." aria-label="Search students" />
+            <select id="gradeFilter" class="control-select" aria-label="Filter by grade">
+              <option value="ALL">All Grades</option>
+              <option value="A">Grade A (90-100)</option>
+              <option value="B">Grade B (80-89)</option>
+              <option value="C">Grade C (70-79)</option>
+              <option value="D">Grade D (60-69)</option>
+              <option value="F">Grade F (&lt;60)</option>
+              <option value="N/A">No Scores</option>
+            </select>
+            <select id="sortBy" class="control-select" aria-label="Sort students">
+              <option value="default">Sort: Default</option>
+              <option value="name-asc">Name (A-Z)</option>
+              <option value="avg-desc">Average (High-Low)</option>
+              <option value="avg-asc">Average (Low-High)</option>
+              <option value="hi-desc">Highest Score</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="table-wrap">
+          <table class="roster-table">
+            <thead>
+              <tr>
+                <th>Student</th>
+                <th>Recorded Scores</th>
+                <th class="num">Average</th>
+                <th class="num">Highest</th>
+                <th class="num">Lowest</th>
+                <th>Grade</th>
+                <th class="actions-col">Actions</th>
+              </tr>
+            </thead>
+            <tbody id="rosterBody"></tbody>
+          </table>
+          <div id="emptyState" class="empty-state" hidden>
+            <p>No students match your current view.</p>
+            <button type="button" id="btnEmptySample" class="btn btn-secondary">Load Sample Students</button>
+          </div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <!-- Add Score Modal -->
+  <div id="scoreModal" class="modal-backdrop" hidden>
+    <div class="modal" role="dialog" aria-modal="true" aria-labelledby="scoreModalTitle">
+      <div class="modal-header">
+        <h3 id="scoreModalTitle">Add Score</h3>
+        <button type="button" class="modal-close" data-close="scoreModal" aria-label="Close">&times;</button>
+      </div>
+      <form id="addScoreForm" class="modal-body">
+        <input type="hidden" id="scoreModalStudentId" />
+        <p id="scoreModalSubtitle" class="panel-hint"></p>
+        <div class="form-group">
+          <label for="newScoreInput">Score (0 - 100)</label>
+          <input type="number" id="newScoreInput" min="0" max="100" step="0.01" required placeholder="e.g., 87.5" />
+        </div>
+        <p id="scoreModalError" class="form-error" role="alert"></p>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-ghost" data-close="scoreModal">Cancel</button>
+          <button type="submit" class="btn btn-primary">Save Score</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Edit Student Modal -->
+  <div id="editModal" class="modal-backdrop" hidden>
+    <div class="modal" role="dialog" aria-modal="true" aria-labelledby="editModalTitle">
+      <div class="modal-header">
+        <h3 id="editModalTitle">Edit Student</h3>
+        <button type="button" class="modal-close" data-close="editModal" aria-label="Close">&times;</button>
+      </div>
+      <form id="editStudentForm" class="modal-body">
+        <input type="hidden" id="editStudentId" />
+        <div class="form-group">
+          <label for="editStudentName">Student Name</label>
+          <input type="text" id="editStudentName" required maxlength="80" />
+        </div>
+        <div class="form-group">
+          <label for="editStudentScores">Scores (comma or space separated, 0 - 100)</label>
+          <input type="text" id="editStudentScores" placeholder="e.g., 85, 90, 78" />
+        </div>
+        <p id="editModalError" class="form-error" role="alert"></p>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-ghost" data-close="editModal">Cancel</button>
+          <button type="submit" class="btn btn-primary">Update Student</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Summary Report Modal -->
+  <div id="reportModal" class="modal-backdrop" hidden>
+    <div class="modal modal-lg" role="dialog" aria-modal="true" aria-labelledby="reportModalTitle">
+      <div class="modal-header">
+        <h3 id="reportModalTitle">Class Summary Report</h3>
+        <button type="button" class="modal-close" data-close="reportModal" aria-label="Close">&times;</button>
+      </div>
+      <div class="modal-body">
+        <pre id="reportText" class="report-pre"></pre>
+        <div class="modal-footer">
+          <button type="button" id="btnCopyReport" class="btn btn-secondary">Copy Report</button>
+          <button type="button" id="btnDownloadReport" class="btn btn-secondary">Download .txt</button>
+          <button type="button" id="btnPrintReport" class="btn btn-primary">Print / Save PDF</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script src="app.js"></script>
+</body>
+</html>

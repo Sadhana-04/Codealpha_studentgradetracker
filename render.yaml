@@ -1,0 +1,6 @@
+services:
+  - type: web
+    name: student-grade-tracker
+    runtime: docker
+    plan: free
+    healthCheckPath: /api/health
